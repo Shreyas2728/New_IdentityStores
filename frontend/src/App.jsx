@@ -8,10 +8,16 @@ import Nav from './component/nav'
 import Dashboard from './component/dashboard'
 import RegisterCustomer from './component/registerCustomer'
 import AddressDetails from './component/addressDetails'
+import Homepage from './component/homepage'
+
 function App() {
   return (  
-              </div>
-            } />
+    <Router>
+      <div className="flex flex-col min-h-screen bg-black text-white font-sans overflow-hidden">
+        <Nav />
+        <div className="flex-grow flex flex-col relative overflow-hidden">
+          <Routes>
+            <Route path="/" element={<Homepage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/register" element={<RegisterCustomer />} />
             <Route path="/address" element={<AddressDetails />} />
