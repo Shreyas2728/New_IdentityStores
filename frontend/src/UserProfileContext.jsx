@@ -4,6 +4,7 @@ const UserProfileContext = createContext();
 
 export const UserProfileProvider = ({ children }) => {
   const [userProfile, setUserProfile] = useState({
+    id: null, // Stores database UUID for API queries
     name: '',
     email: '',
     phone: '',
