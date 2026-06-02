@@ -6,142 +6,150 @@ const Homepage = () => {
 
   return (
     <div
-      className="relative flex flex-col items-center justify-center flex-grow w-full min-h-screen overflow-hidden select-none pt-20 pb-10"
+      className="relative flex flex-col w-full overflow-x-hidden select-none"
       style={{ background: '#0a0a0a' }}
     >
 
-      {/* ── Moving Clothing Container ── */}
+      {/* ── Moving Clothing Container (In Flow) ── */}
       <div
-        className="absolute pointer-events-none"
+        className="relative w-[130%] flex-shrink-0 pointer-events-none"
         style={{
-          width: '150%',
-          height: '150%',
-          top: '-25%',
-          left: '-25%',
+          left: '-15%',
           animation: 'panContainer 40s linear infinite alternate'
         }}
       >
-        <div
-          className="absolute inset-0 w-full h-full"
-          style={{
-            backgroundImage: 'url("/clothing_grid_bg.png")',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 1, 
-            filter: 'contrast(1.15) saturate(1.2)'
-          }}
+        <img
+          src="/clothing_grid_bg.png"
+          alt="Clothing Grid"
+          className="w-full min-h-[140vh] object-cover block"
+          style={{ filter: 'contrast(1.15) saturate(1.2)' }}
         />
         
         {/* Floating inserted images */}
-        <div className="absolute top-[30%] left-[15%] w-[250px] h-[350px] rounded-2xl overflow-hidden shadow-2xl transform -rotate-12 border border-white/10 opacity-90">
+        <div className="absolute top-[25%] left-[10%] w-[140px] h-[200px] sm:w-[250px] sm:h-[350px] rounded-2xl overflow-hidden shadow-2xl transform -rotate-12 border border-white/10 opacity-90">
            <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover" />
         </div>
-        <div className="absolute bottom-[25%] right-[20%] w-[280px] h-[380px] rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border border-white/10 opacity-90">
+        <div className="absolute bottom-[20%] right-[10%] w-[160px] h-[220px] sm:w-[280px] sm:h-[380px] rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border border-white/10 opacity-90">
            <img src="/spider_design.jpg" alt="Spider Design" className="w-full h-full object-cover" />
         </div>
-        <div className="absolute top-[10%] right-[30%] w-[200px] h-[280px] rounded-2xl overflow-hidden shadow-2xl transform rotate-12 border border-white/10 opacity-80">
+        <div className="absolute top-[10%] right-[20%] w-[200px] h-[280px] rounded-2xl overflow-hidden shadow-2xl transform rotate-12 border border-white/10 opacity-80 hidden sm:block">
            <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover filter grayscale" />
         </div>
       </div>
 
       {/* ── Extremely subtle vignette so the edges aren't harsh, but keeping background 100% visible ── */}
       <div
-        className="absolute inset-0 pointer-events-none z-[1]"
+        className="fixed inset-0 pointer-events-none z-[1]"
         style={{
           background: 'radial-gradient(ellipse 90% 90% at 50% 50%, transparent 40%, rgba(0,0,0,0.5) 100%)',
         }}
       />
 
       {/* ── Main hero content ── */}
-      <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 max-w-4xl w-full">
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-between text-center px-4 md:px-6 max-w-4xl w-full mx-auto pt-[15vh] pb-[20vh]">
 
-        {/* Top badge */}
-        <div
-          className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full mb-10 text-[10px] uppercase tracking-[0.28em] font-semibold"
-          style={{
-            background: 'rgba(220,18,30,0.10)',
-            border: '1px solid rgba(220,18,30,0.38)',
-            color: '#ff5566',
-            backdropFilter: 'blur(8px)',
-          }}
-        >
-          {/* Pulsing dot via CSS animation */}
-          <span
+        {/* Top Section (Visible on load) */}
+        <div className="flex flex-col items-center">
+          {/* Top badge */}
+          <div
+            className="inline-flex items-center gap-2.5 px-3 py-1 md:px-4 md:py-1.5 rounded-full mb-8 md:mb-10 text-[9px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.28em] font-semibold"
             style={{
-              display: 'inline-block',
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: '#E01E2E',
-              boxShadow: '0 0 8px #E01E2E',
-              animation: 'badgePulse 2s ease-in-out infinite',
+              background: 'rgba(220,18,30,0.10)',
+              border: '1px solid rgba(220,18,30,0.38)',
+              color: '#ff5566',
+              backdropFilter: 'blur(8px)',
             }}
-          />
-          Premium Apparel Platform
+          >
+            {/* Pulsing dot via CSS animation */}
+            <span
+              style={{
+                display: 'inline-block',
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                background: '#E01E2E',
+                boxShadow: '0 0 8px #E01E2E',
+                animation: 'badgePulse 2s ease-in-out infinite',
+              }}
+            />
+            Premium Apparel Platform
+          </div>
+
+          {/* ── LOGO — blending seamlessly into the background ── */}
+          <div 
+            className="mb-7 p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden"
+            style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+            }}
+          >
+            {/* Subtle inner glow for the glass effect */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-white/5 to-transparent pointer-events-none" />
+            <img
+              src="/is_logo_perfect.png"
+              alt="Identity Stores Logo"
+              className="object-contain mx-auto relative z-10"
+              style={{ 
+                width: '220px', 
+                height: 'auto', 
+                mixBlendMode: 'screen',
+                opacity: 0.75,
+                filter: 'drop-shadow(0 0 20px rgba(220,18,30,0.3))'
+              }}
+            />
+          </div>
+
+          {/* Brand heading */}
+          <h1
+            className="font-black uppercase leading-none mb-2"
+            style={{
+              fontSize: 'clamp(2.6rem, 7vw, 5rem)',
+              letterSpacing: '0.20em',
+              background: 'linear-gradient(180deg, #ffffff 0%, #e8e8e8 55%, #aaaaaa 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            IDENTITY
+          </h1>
+          <p
+            className="font-bold uppercase tracking-[0.65em] mb-8"
+            style={{ fontSize: 'clamp(0.75rem, 1.8vw, 1rem)', color: '#E01E2E', letterSpacing: '0.65em' }}
+          >
+            STORES
+          </p>
+
+          {/* Red rule divider */}
+          <div className="flex items-center gap-3 w-full max-w-xs mx-auto">
+            <div
+              className="flex-1 h-px"
+              style={{ background: 'linear-gradient(to right, transparent, rgba(220,18,30,0.6))' }}
+            />
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <polygon points="7,1 13,13 1,13" fill="none" stroke="#E01E2E" strokeWidth="1.5"/>
+            </svg>
+            <div
+              className="flex-1 h-px"
+              style={{ background: 'linear-gradient(to left, transparent, rgba(220,18,30,0.6))' }}
+            />
+          </div>
         </div>
 
-        {/* ── LOGO — blending seamlessly into the background ── */}
-        <div 
-          className="mb-7"
-          style={{
-            filter: 'drop-shadow(0 0 35px rgba(220,18,30,0.45)) drop-shadow(0 0 70px rgba(180,10,20,0.25))'
-          }}
-        >
-          <img
-            src="/is_logo_perfect.png"
-            alt="Identity Stores Logo"
-            className="object-contain mx-auto mix-blend-screen"
-            style={{ width: '220px', height: 'auto', mixBlendMode: 'screen' }}
-          />
-        </div>
+        {/* Bottom Section (Requires scrolling to see fully) */}
+        <div className="flex flex-col items-center mt-12 md:mt-0">
+          {/* Tagline */}
+          <p
+            className="text-sm md:text-base font-light leading-relaxed max-w-md mb-11"
+            style={{ color: 'rgba(220,210,210,0.60)', letterSpacing: '0.035em' }}
+          >
+            Redefine your identity through premium apparel.
+            <br className="hidden md:block" />
+            Custom designs crafted for those who stand apart.
+          </p>
 
-        {/* Brand heading */}
-        <h1
-          className="font-black uppercase leading-none mb-2"
-          style={{
-            fontSize: 'clamp(2.6rem, 7vw, 5rem)',
-            letterSpacing: '0.20em',
-            background: 'linear-gradient(180deg, #ffffff 0%, #e8e8e8 55%, #aaaaaa 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          IDENTITY
-        </h1>
-        <p
-          className="font-bold uppercase tracking-[0.65em] mb-8"
-          style={{ fontSize: 'clamp(0.75rem, 1.8vw, 1rem)', color: '#E01E2E', letterSpacing: '0.65em' }}
-        >
-          STORES
-        </p>
-
-        {/* Red rule divider */}
-        <div className="flex items-center gap-3 mb-8 w-full max-w-xs mx-auto">
-          <div
-            className="flex-1 h-px"
-            style={{ background: 'linear-gradient(to right, transparent, rgba(220,18,30,0.6))' }}
-          />
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <polygon points="7,1 13,13 1,13" fill="none" stroke="#E01E2E" strokeWidth="1.5"/>
-          </svg>
-          <div
-            className="flex-1 h-px"
-            style={{ background: 'linear-gradient(to left, transparent, rgba(220,18,30,0.6))' }}
-          />
-        </div>
-
-        {/* Tagline */}
-        <p
-          className="text-sm md:text-base font-light leading-relaxed max-w-md mb-11"
-          style={{ color: 'rgba(220,210,210,0.60)', letterSpacing: '0.035em' }}
-        >
-          Redefine your identity through premium apparel.
-          <br className="hidden md:block" />
-          Custom designs crafted for those who stand apart.
-        </p>
-
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-4">
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row items-center gap-4">
 
           {/* Primary */}
           <button
@@ -199,12 +207,12 @@ const Homepage = () => {
           </button>
         </div>
 
+      </div> {/* End Bottom Section */}
 
-
-      </div>
+    </div> {/* End Main hero content */}
 
       {/* ── Bottom tagline strip ── */}
-      <div className="absolute bottom-5 inset-x-0 flex justify-center z-10 pointer-events-none">
+      <div className="fixed bottom-5 inset-x-0 flex justify-center z-10 pointer-events-none">
         <p
           className="text-[9px] uppercase tracking-[0.40em] font-mono"
           style={{ color: 'rgba(200,200,200,0.22)' }}
