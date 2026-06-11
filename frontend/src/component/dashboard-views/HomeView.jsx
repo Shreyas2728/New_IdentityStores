@@ -9,7 +9,7 @@ const HomeView = ({ setCurrentView, uploadInputRef }) => {
       <p className="text-zinc-400 text-lg mb-12 max-w-lg mx-auto font-medium">Design, customize, and order premium apparel that speaks for you. No limits.</p>
       <div className="flex flex-wrap justify-center gap-4 mt-4">
         <button
-          onClick={() => { uploadInputRef.current?.click(); }}
+          onClick={() => { setCurrentView('editor'); }}
           className="bg-white text-black rounded-xl p-5 flex items-center justify-center gap-3 cursor-pointer transition-transform hover:-translate-y-1 w-[220px] font-bold text-lg shadow-lg"
         >
           <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>

@@ -5,6 +5,7 @@ const AppContext = createContext();
 export const AppProvider = ({ children }) => {
   // Global Cart State
   const [cartItems, setCartItems] = useState([]);
+  const [savedDrops, setSavedDrops] = useState([]);
 
   const updateQuantity = (id, change) => {
     setCartItems(prev => prev.map(item => {
@@ -68,6 +69,8 @@ export const AppProvider = ({ children }) => {
     <AppContext.Provider value={{
       cartItems,
       setCartItems,
+      savedDrops,
+      setSavedDrops,
       updateQuantity,
       removeFromCart,
       clearCart,

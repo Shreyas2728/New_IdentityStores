@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../AppContext';
 import { useUserContext } from '../../UserContext';
 import { useCheckoutContext } from './CheckoutController';
+import { useUserProfileContext } from '../../UserProfileContext';
 
 const PaymentProcessor = () => {
   const navigate = useNavigate();
   const { cartItems, clearCart } = useAppContext();
   const { mockUser, mockSavedAddress } = useUserContext();
+  const { userProfile } = useUserProfileContext();
   const { orderData } = useCheckoutContext();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -15,49 +17,92 @@ const PaymentProcessor = () => {
     setIsProcessing(true);
 
     try {
-      // Calculate total amount from quantities
-      const totalAmount = cartItems.reduce((total, item) => total + ((item.price || 29.99) * (item.quantity || 1)), 0);
+      const userId = userProfile?.id || "b47d840a-3017-49df-9e13-a5cf124e0a2c";
+      const addressId = userProfile?.shippingAddress?.id || "b2de5988-e8c5-4972-b074-3b9d361b4a97";
 
-      // Create the relational payload aligned with DB schema
+      const items = cartItems.map(item => ({
+        product_id: item.product_id || "7de2ec96-c3c1-446e-8c7c-12e3c87a6306",
+        quantity: item.quantity || 1,
+        size: item.size || "M",
+        color: item.color || "transparent",
+        garment_style: item.garment || "half",
+        design_image: item.designImage || "",
+        custom_text: item.customText || "",
+        customization_details: {
+          scale: item.designScale || 100,
+          rotate: item.designRotate || 0,
+          opacity: item.designOpacity || 100,
+          position: item.designPos || { x: 0, y: 0 }
+        }
+      }));
+
       const payload = {
-        UserID: mockUser.userID || "GUEST_" + Math.random().toString(36).substr(2, 9),
-        Name: orderData.name || mockUser.name,
-        Email: orderData.email || mockUser.email,
-        AddressID: orderData.address?.id || mockSavedAddress?.addressID || "ADDR_NEW",
-        AddressLine: orderData.address?.addressLine || mockSavedAddress?.addressLine,
-        City: orderData.address?.city || mockSavedAddress?.city,
-        PIN: orderData.address?.pin || mockSavedAddress?.pin,
-        TotalAmount: parseFloat(totalAmount.toFixed(2)),
-        OrderItems: cartItems.map(item => ({
-          ProductID: item.id,
-          Quantity: item.quantity || 1,
-          Price: item.price || 29.99
-        }))
+        user_id: userId,
+        address_id: addressId,
+        items
       };
 
-      console.log("FINAL RELATIONAL ORDER PAYLOAD:", JSON.stringify(payload, null, 2));
+      console.log("Submitting order from PaymentProcessor:", payload);
 
-      // -------------------------------------------------------------
-      // BACKEND INTEGRATION: Finalize Order
-      // const response = await fetch('http://localhost:5000/api/orders', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(payload)
-      // });
-      // if (!response.ok) throw new Error("Payment failed");
-      // const data = await response.json();
-      // -------------------------------------------------------------
+      const response = await fetch('http://localhost:3000/saveorders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to place order.");
+      }
 
-      // Simulate a 2-second network request to the backend
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      clearCart(); // Empty global cart state after success
-      setIsProcessing(false);
-      
-      // Navigate to success page
-      navigate('/dashboard/orders');
+      const options = {
+        key: "rzp_test_SvBUXjwZLnKihK",
+        amount: Math.round(cartItems.reduce((total, item) => total + ((item.price || 29.99) * (item.quantity || 1)), 0) * 100),
+        currency: "INR",
+        name: "IdentityStores",
+        description: "Custom Apparel Order",
+        order_id: result.order.razorpay_order_id,
+        handler: async function (response) {
+          try {
+            console.log("Razorpay payment success callback response:", response);
+            // Verify payment on the backend
+            const verifyRes = await fetch('http://localhost:3000/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                
+              })
+            });
+            const verifyResult = await verifyRes.json();
+            if (!verifyRes.ok) {
+              throw new Error(verifyResult.message || "Payment verification failed.");
+            }
+            alert("Order placed and payment verified successfully!");
+            clearCart();
+            navigate('/dashboard/orders');
+          } catch (err) {
+            console.error("Payment verification failed:", err);
+            alert(`Payment verification failed: ${err.message}`);
+          }
+        },
+        prefill: {
+          name: userProfile?.name || mockUser?.name || "",
+          email: userProfile?.email || mockUser?.email || "",
+          contact: userProfile?.phone || mockUser?.phone || ""
+        },
+        theme: {
+          color: "#43c062ff"
+        }
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
     } catch (error) {
       console.error("Payment Error:", error);
+      alert(`Error submitting order: ${error.message}`);
+    } finally {
       setIsProcessing(false);
     }
   };

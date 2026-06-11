@@ -134,6 +134,7 @@ const AddressForm = () => {
 
       updateUserProfile({
         shippingAddress: {
+          id: result.address?.id,
           addressLine: formData.address_line1,
           addressLine2: formData.address_line2,
           city: formData.city,

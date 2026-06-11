@@ -3,7 +3,7 @@ import {createRazorpayOrder} from '../models/payment.js'
 export async function createOrder(user_id, items, address_id) {
     // Acquire a client from the pool to run a transaction
     const client = await pool.connect();
-    
+    console.log(items);
     try {
         // Start transaction
         await client.query('BEGIN');
@@ -48,7 +48,7 @@ export async function createOrder(user_id, items, address_id) {
             [user_id, razorpay_order_id, total_amount, address_id, tot_item]
         );
         const order = orderResult.rows[0];
-
+        console.log(order);
         // 3. Insert each order item in the loop (referencing order.order_id)
         for (const item of enrichedItems) {
             await client.query(
@@ -71,3 +71,18 @@ export async function createOrder(user_id, items, address_id) {
         client.release();
     }
 }
+
+export async function verifyOrderPayment(razorpay_order_id) {
+    const res = await pool.query(
+        `UPDATE orders 
+         SET status = 'PAID', updated_at = CURRENT_TIMESTAMP 
+         WHERE razorpay_order_id = $1 
+         RETURNING *`,
+        [razorpay_order_id]
+    );
+    if (res.rows.length === 0) {
+        throw new Error(`Order with Razorpay Order ID ${razorpay_order_id} not found`);
+    }
+    return res.rows[0];
+}
+

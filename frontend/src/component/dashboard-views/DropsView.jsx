@@ -1,6 +1,8 @@
 import React from 'react';
+import { useAppContext } from '../../AppContext';
 
-const DropsView = ({ setCurrentView, setPreviewImage, savedDrops }) => {
+const DropsView = ({ setCurrentView, setPreviewImage }) => {
+  const { savedDrops } = useAppContext();
   return (
     <div className="w-full h-full max-w-[1200px] p-8 flex flex-col z-10 overflow-y-auto">
       <div className="flex justify-between items-center mb-8 shrink-0">
@@ -38,8 +40,8 @@ const DropsView = ({ setCurrentView, setPreviewImage, savedDrops }) => {
            <div key={`saved-${idx}`} className="group bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:border-zinc-600 shadow-xl">
            <div className="w-full h-[250px] overflow-hidden relative" style={{ backgroundColor: drop.color !== 'transparent' ? drop.color : '#f1f5f9' }} onClick={() => setPreviewImage(drop.frontImage)}>
              <img src={drop.frontImage} alt="Custom Design" className="w-full h-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105" />
-             <div className="absolute top-[35%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-[30%]">
-                 <img src={drop.designImage} className="max-w-full" alt="Design overlay" />
+             <div className="absolute inset-0 w-full h-full pointer-events-none">
+                 <img src={drop.designImage} className="w-full h-full object-cover" alt="Design overlay" />
              </div>
            </div>
            <div className="p-6 flex justify-between items-center">
