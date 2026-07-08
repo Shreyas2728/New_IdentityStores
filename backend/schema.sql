@@ -43,15 +43,19 @@ CREATE INDEX IF NOT EXISTS idx_addresses_user_id ON addresses(user_id);
 CREATE TABLE IF NOT EXISTS products (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
+    category VARCHAR(255),
     description TEXT,
     price NUMERIC(10, 2) NOT NULL,
     image_url VARCHAR(512),
-    stock INTEGER DEFAULT 0,
+    back_image_url VARCHAR(512),
+    canvas_elements JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX idx_products_canvas ON products USING gin (canvas_elements);
 
 CREATE INDEX IF NOT EXISTS idx_products_id ON products(id);
+CREATE INDEX IF NOT EXISTS idx_products_created_at ON products(created_at);
 
 CREATE TABLE IF NOT EXISTS orders (
     order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -59,7 +63,6 @@ CREATE TABLE IF NOT EXISTS orders (
     razorpay_order_id VARCHAR(255) UNIQUE NOT NULL,
     total_amount NUMERIC(10,2) NOT NULL,
     tot_item INTEGER NOT NULL DEFAULT 0,
-    
     status VARCHAR(20) DEFAULT 'PENDING',
     address_id UUID REFERENCES addresses(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -86,4 +89,19 @@ CREATE TABLE IF NOT EXISTS payments(
     status VARCHAR(20) DEFAULT 'PAID',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-)
+);
+
+CREATE TABLE IF NOT EXISTS cart(
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    product_id UUID REFERENCES products(id) ON DELETE SET NULL,
+    frontImage VARCHAR(512),
+    backImage VARCHAR(512),
+    price NUMERIC(10,2) NOT NULL,
+    quantity INTEGER DEFAULT 1,
+    size VARCHAR(50) DEFAULT 'M',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_cart_user_id ON cart(user_id);

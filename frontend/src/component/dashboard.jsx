@@ -68,6 +68,7 @@ const Dashboard = () => {
             <Route path="/settings" element={<SettingsView setCurrentView={setCurrentView} theme={theme} setTheme={setTheme} />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/editor" element={<EditorView />} />
+            <Route path="/editor/:id" element={<EditorView />} />
           </Routes>
         </main>
       </div>

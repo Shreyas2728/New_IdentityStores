@@ -11,6 +11,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@clerk/backend": "^3.10.0",
+    "@clerk/express": "^2.1.35",
     "cors": "^2.8.6",
     "cros": "^1.1.0",
     "dotenv": "^17.4.2",

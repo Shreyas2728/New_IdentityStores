@@ -12,6 +12,12 @@
   --animate-spin-slow: spin-slow 60s linear infinite;
   --animate-spin-reverse-slow: spin-reverse-slow 80s linear infinite;
   --animate-glow-pulse: glow-pulse 4s ease-in-out infinite;
+  --animate-slide-in-right: slide-in-right 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  @keyframes slide-in-right {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(0); }
+  }
 
   @keyframes float-slow {
     0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }

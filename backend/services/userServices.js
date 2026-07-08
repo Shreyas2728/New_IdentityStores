@@ -11,7 +11,7 @@ export async function CreateUser(clerk_id, first_name, last_name, email, phone_n
 
 export async function GetUser(clerk_id) {
     try {
-        const result = await query(`SELECT * FROM users WHERE clerk_id = $1`, [clerk_id])
+        const result = await query(`SELECT id FROM users WHERE clerk_id = $1`, [clerk_id])
         return result.rows[0]
     } catch (error) {
         throw error

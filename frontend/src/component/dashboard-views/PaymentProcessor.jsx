@@ -4,7 +4,8 @@ import { useAppContext } from '../../AppContext';
 import { useUserContext } from '../../UserContext';
 import { useCheckoutContext } from './CheckoutController';
 import { useUserProfileContext } from '../../UserProfileContext';
-
+import { authenicatedFetch } from '../../../utils/api'
+import { getToken } from '@clerk/react';
 const PaymentProcessor = () => {
   const navigate = useNavigate();
   const { cartItems, clearCart } = useAppContext();
@@ -72,7 +73,9 @@ const PaymentProcessor = () => {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                
+                order_id: result.order.order_id,
+                user_id: result.order.user_id,
+                amount: result.order.total_amount
               })
             });
             const verifyResult = await verifyRes.json();
@@ -81,6 +84,21 @@ const PaymentProcessor = () => {
             }
             alert("Order placed and payment verified successfully!");
             clearCart();
+            try {
+              await authenicatedFetch(
+                'http://localhost:3000/clearCart',
+                {
+                  method: 'DELETE',
+                  headers: {
+                    'Content-Type': 'application/json'
+                  }
+                },
+                getToken
+              )
+              console.log("Cart cleared successfully");
+            } catch (error) {
+              console.error("Failed to delete the items from cart", error);
+            }
             navigate('/dashboard/orders');
           } catch (err) {
             console.error("Payment verification failed:", err);
@@ -119,16 +137,16 @@ const PaymentProcessor = () => {
       <p className="text-zinc-400 text-lg mb-8 max-w-md">
         Review your details and complete the payment to place your order.
       </p>
-      
+
       <div className="bg-black/50 border border-zinc-800 rounded-xl p-6 w-full max-w-sm mb-8">
         <p className="text-sm text-zinc-400 uppercase tracking-widest mb-1">Total Amount Due</p>
         <p className="font-mono text-3xl font-bold text-white">
           ${cartItems.reduce((total, item) => total + ((item.price || 29.99) * (item.quantity || 1)), 0).toFixed(2)}
         </p>
       </div>
-      
-      <button 
-        onClick={handlePayment} 
+
+      <button
+        onClick={handlePayment}
         disabled={isProcessing}
         className="w-full max-w-sm bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-semibold py-4 px-10 rounded-xl transition-colors cursor-pointer shadow-lg flex justify-center items-center gap-3"
       >
