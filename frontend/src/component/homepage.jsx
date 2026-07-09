@@ -6,7 +6,7 @@ const Homepage = () => {
 
   return (
     <div
-      className="relative flex flex-col w-full overflow-x-hidden select-none"
+      className="relative flex flex-col w-full h-screen overflow-hidden select-none"
       style={{ background: '#0a0a0a' }}
     >
 
@@ -24,16 +24,16 @@ const Homepage = () => {
           className="w-full min-h-[140vh] object-cover block"
           style={{ filter: 'contrast(1.15) saturate(1.2)' }}
         />
-        
+
         {/* Floating inserted images */}
         <div className="absolute top-[25%] left-[10%] w-[140px] h-[200px] sm:w-[250px] sm:h-[350px] rounded-2xl overflow-hidden shadow-2xl transform -rotate-12 border border-white/10 opacity-90">
-           <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover" />
+          <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover" />
         </div>
         <div className="absolute bottom-[20%] right-[10%] w-[160px] h-[220px] sm:w-[280px] sm:h-[380px] rounded-2xl overflow-hidden shadow-2xl transform rotate-6 border border-white/10 opacity-90">
-           <img src="/spider_design.jpg" alt="Spider Design" className="w-full h-full object-cover" />
+          <img src="/spider_design.jpg" alt="Spider Design" className="w-full h-full object-cover" />
         </div>
         <div className="absolute top-[10%] right-[20%] w-[200px] h-[280px] rounded-2xl overflow-hidden shadow-2xl transform rotate-12 border border-white/10 opacity-80 hidden sm:block">
-           <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover filter grayscale" />
+          <img src="/skull_design.jpg" alt="Skull Design" className="w-full h-full object-cover filter grayscale" />
         </div>
       </div>
 
@@ -76,8 +76,8 @@ const Homepage = () => {
           </div>
 
           {/* ── LOGO — blending seamlessly into the background ── */}
-          <div 
-            className="mb-7 p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden"
+          <div
+            className="mb-7 p-3 md:p-4 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden"
             style={{
               background: 'rgba(255, 255, 255, 0.02)',
               backdropFilter: 'blur(16px)',
@@ -90,12 +90,10 @@ const Homepage = () => {
               src="/is_logo_perfect.png"
               alt="Identity Stores Logo"
               className="object-contain mx-auto relative z-10"
-              style={{ 
-                width: '220px', 
-                height: 'auto', 
-                mixBlendMode: 'screen',
-                opacity: 0.75,
-                filter: 'drop-shadow(0 0 20px rgba(220,18,30,0.3))'
+              style={{
+                width: '220px',
+                height: 'auto',
+                filter: 'drop-shadow(0 4px 16px rgba(220,30,46,0.8))'
               }}
             />
           </div>
@@ -106,9 +104,7 @@ const Homepage = () => {
             style={{
               fontSize: 'clamp(2.6rem, 7vw, 5rem)',
               letterSpacing: '0.20em',
-              background: 'linear-gradient(180deg, #ffffff 0%, #e8e8e8 55%, #aaaaaa 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: '#E01E2E',
             }}
           >
             IDENTITY
@@ -127,7 +123,7 @@ const Homepage = () => {
               style={{ background: 'linear-gradient(to right, transparent, rgba(220,18,30,0.6))' }}
             />
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <polygon points="7,1 13,13 1,13" fill="none" stroke="#E01E2E" strokeWidth="1.5"/>
+              <polygon points="7,1 13,13 1,13" fill="none" stroke="#E01E2E" strokeWidth="1.5" />
             </svg>
             <div
               className="flex-1 h-px"
@@ -139,77 +135,77 @@ const Homepage = () => {
         {/* Bottom Section (Requires scrolling to see fully) */}
         <div className="flex flex-col items-center mt-12 md:mt-0">
           {/* Tagline */}
-          <p
+          {/* <p
             className="text-sm md:text-base font-light leading-relaxed max-w-md mb-11"
-            style={{ color: 'rgba(220,210,210,0.60)', letterSpacing: '0.035em' }}
+            style={{ color: 'rgba(10, 10, 10, 0.6)', letterSpacing: '0.035em' }}
           >
             Redefine your identity through premium apparel.
             <br className="hidden md:block" />
             Custom designs crafted for those who stand apart.
-          </p>
+          </p> */}
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center gap-4">
 
-          {/* Primary */}
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="group relative px-9 py-3.5 font-bold text-xs uppercase tracking-[0.18em] text-white cursor-pointer flex items-center gap-3 overflow-hidden transition-all duration-300 hover:-translate-y-0.5"
-            style={{
-              background: 'linear-gradient(135deg, #B80F1E 0%, #E01E2E 55%, #FF3344 100%)',
-              boxShadow: '0 0 0 1px rgba(220,18,30,0.45), 0 6px 28px rgba(220,18,30,0.40)',
-              borderRadius: '2px',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.boxShadow =
-                '0 0 0 1px rgba(220,18,30,0.75), 0 10px 44px rgba(220,18,30,0.60)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.boxShadow =
-                '0 0 0 1px rgba(220,18,30,0.45), 0 6px 28px rgba(220,18,30,0.40)';
-            }}
-          >
-            {/* shimmer */}
-            <span
-              className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"
-              style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)' }}
-            />
-            <span>Launch Design Studio</span>
-            <svg className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
-          </button>
+            {/* Primary */}
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="group relative px-9 py-3.5 font-bold text-xs uppercase tracking-[0.18em] text-white cursor-pointer flex items-center gap-3 overflow-hidden transition-all duration-300 hover:-translate-y-0.5"
+              style={{
+                background: 'linear-gradient(135deg, #B80F1E 0%, #E01E2E 55%, #FF3344 100%)',
+                boxShadow: '0 0 0 1px rgba(220,18,30,0.45), 0 6px 28px rgba(220,18,30,0.40)',
+                borderRadius: '2px',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.boxShadow =
+                  '0 0 0 1px rgba(220,18,30,0.75), 0 10px 44px rgba(220,18,30,0.60)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.boxShadow =
+                  '0 0 0 1px rgba(220,18,30,0.45), 0 6px 28px rgba(220,18,30,0.40)';
+              }}
+            >
+              {/* shimmer */}
+              <span
+                className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"
+                style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)' }}
+              />
+              <span>Launch Design Studio</span>
+              <svg className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
 
-          {/* Ghost */}
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="px-9 py-3.5 font-semibold text-xs uppercase tracking-[0.18em] cursor-pointer transition-all duration-300 hover:-translate-y-0.5"
-            style={{
-              color: 'rgba(255,255,255,0.70)',
-              border: '1px solid rgba(255,255,255,0.14)',
-              background: 'rgba(255,255,255,0.04)',
-              backdropFilter: 'blur(8px)',
-              borderRadius: '2px',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = 'rgba(220,18,30,0.55)';
-              e.currentTarget.style.color = '#fff';
-              e.currentTarget.style.background = 'rgba(220,18,30,0.09)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)';
-              e.currentTarget.style.color = 'rgba(255,255,255,0.70)';
-              e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
-            }}
-          >
-            Explore Collections
-          </button>
-        </div>
+            {/* Ghost */}
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="px-9 py-3.5 font-semibold text-xs uppercase tracking-[0.18em] cursor-pointer transition-all duration-300 hover:-translate-y-0.5"
+              style={{
+                color: 'rgba(255,255,255,0.70)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.04)',
+                backdropFilter: 'blur(8px)',
+                borderRadius: '2px',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = 'rgba(220,18,30,0.55)';
+                e.currentTarget.style.color = '#fff';
+                e.currentTarget.style.background = 'rgba(220,18,30,0.09)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)';
+                e.currentTarget.style.color = 'rgba(255,255,255,0.70)';
+                e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+              }}
+            >
+              Explore Collections
+            </button>
+          </div>
 
-      </div> {/* End Bottom Section */}
+        </div> {/* End Bottom Section */}
 
-    </div> {/* End Main hero content */}
+      </div> {/* End Main hero content */}
 
       {/* ── Bottom tagline strip ── */}
       <div className="fixed bottom-5 inset-x-0 flex justify-center z-10 pointer-events-none">

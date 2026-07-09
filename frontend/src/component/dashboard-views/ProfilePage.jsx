@@ -1,141 +1,266 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useUser } from '@clerk/react';
 import { useUserProfileContext } from '../../UserProfileContext';
+import { userSchema } from '../../../../backend/SchemaValidation/userValidation.js';
 
 const ProfilePage = () => {
+  const { isLoaded, isSignedIn, user } = useUser();
   const { userProfile, updateUserProfile } = useUserProfileContext();
+
   const [formData, setFormData] = useState({
-    name: userProfile.name || '',
-    email: userProfile.email || '',
-    phone: userProfile.phone || '',
-    age: userProfile.age || '',
-    gender: userProfile.gender || '',
-    shippingAddress: userProfile.shippingAddress || { addressLine: '', city: '', pin: '' }
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone_number: '',
+    date_of_birth: '',
+    gender: '',
   });
+
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showToast, setShowToast] = useState(false);
 
+  const initializedFromProfile = useRef(false);
+
   useEffect(() => {
-    if (userProfile) {
+    if (userProfile && !initializedFromProfile.current) {
+      initializedFromProfile.current = true;
+      const nameParts = (userProfile.name || '').trim().split(/\s+/);
+      const initialFirstName = nameParts[0] || '';
+      const initialLastName = nameParts.slice(1).join(' ') || '';
+
       setFormData(prev => ({
         ...prev,
-        name: userProfile.name || prev.name,
-        email: userProfile.email || prev.email,
-        phone: userProfile.phone || prev.phone,
-        age: userProfile.age || prev.age,
-        gender: userProfile.gender || prev.gender,
-        shippingAddress: userProfile.shippingAddress || prev.shippingAddress
+        first_name: prev.first_name || initialFirstName,
+        last_name: prev.last_name || initialLastName,
+        email: prev.email || userProfile.email || '',
+        phone_number: prev.phone_number || userProfile.phone || '',
+        date_of_birth: prev.date_of_birth || userProfile.dateOfBirth || '',
+        gender: prev.gender || (["Male", "Female", "Other"].includes(userProfile.gender) ? userProfile.gender : ''),
       }));
     }
-  }, [userProfile]);
+  }, [userProfile?.email, userProfile?.name]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (name.startsWith('address.')) {
-      const field = name.split('.')[1];
+  const initializedFromClerk = useRef(false);
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn && user && !initializedFromClerk.current) {
+      initializedFromClerk.current = true;
       setFormData(prev => ({
         ...prev,
-        shippingAddress: { ...prev.shippingAddress, [field]: value }
+        first_name: prev.first_name || user.firstName || '',
+        last_name: prev.last_name || user.lastName || '',
+        email: prev.email || user.primaryEmailAddress?.emailAddress || '',
       }));
-    } else {
+    }
+  }, [isLoaded, isSignedIn, user?.id]);
+
+  const calculateAge = (dobString) => {
+    if (!dobString) return '';
+    const birthDate = new Date(dobString);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDifference = today.getMonth() - birthDate.getMonth();
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age.toString();
+  };
+
+  const handleChange = (e) => {
+    try {
+      const { name, value } = e.target;
       setFormData(prev => ({ ...prev, [name]: value }));
+
+      const singleFieldSchema = userSchema.pick({ [name]: true });
+      const result = singleFieldSchema.safeParse({ [name]: value });
+
+      if (!result.success) {
+        const errorMsg = result.error.flatten().fieldErrors[name]?.[0] || '';
+        setErrors(prev => ({ ...prev, [name]: errorMsg }));
+      } else {
+        setErrors(prev => ({ ...prev, [name]: '' }));
+      }
+    } catch (error) {
+      console.error("Zod Pick/Validation Crash on field:", e.target.name, error);
     }
   };
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    updateUserProfile(formData);
-    setShowToast(true);
-    setTimeout(() => {
-      setShowToast(false);
-    }, 2000);
+  const handleSubmit = async (e) => {
+    if (e && typeof e.preventDefault === 'function') { e.preventDefault(); e.stopPropagation(); }
+
+    try {
+      const payload = {
+        clerk_id: user?.id || `guest_${Math.random().toString(36).substr(2, 9)}`,
+        first_name: formData.first_name,
+        last_name: formData.last_name || "",
+        email: formData.email,
+        phone_number: formData.phone_number,
+        date_of_birth: formData.date_of_birth,
+        gender: formData.gender,
+      };
+
+      const validationResult = userSchema.safeParse(payload);
+
+      if (!validationResult.success) {
+        const formattedErrors = {};
+        Object.entries(validationResult.error.flatten().fieldErrors).forEach(([key, val]) => {
+          if (val && val.length > 0) {
+            formattedErrors[key] = val[0];
+          }
+        });
+        setErrors(formattedErrors);
+        return;
+      }
+
+      setIsSubmitting(true);
+      setErrors({});
+
+      try {
+        const result = { id: userProfile?.id || "123e4567-e89b-12d3-a456-426614174000" };
+
+        updateUserProfile({
+          id: result.id,
+          name: `${formData.first_name} ${formData.last_name}`.trim(),
+          email: formData.email,
+          phone: formData.phone_number,
+          age: calculateAge(formData.date_of_birth),
+          dateOfBirth: formData.date_of_birth,
+          gender: formData.gender,
+        });
+
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 2000);
+      } catch (err) {
+        console.error("Network or server error:", err);
+      } finally {
+        setIsSubmitting(false);
+      }
+    } catch (error) {
+      console.error("Caught Crash:", error);
+    }
   };
 
   return (
     <div className="w-full h-full max-w-[1200px] mx-auto p-8 flex flex-col z-10 overflow-y-auto relative">
       <div className="mb-8 flex flex-col gap-2 shrink-0">
-        <h1 className="text-3xl font-bold text-white tracking-wider uppercase">User Settings</h1>
-        <p className="text-zinc-400">Manage your profile details and shipping preferences.</p>
+        <h1 className="text-3xl font-bold text-zinc-100 tracking-wider uppercase">Profile Settings</h1>
+        <p className="text-zinc-400">Manage your personal details here.</p>
       </div>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl relative">
+      <div className="bg-zinc-900 border border-zinc-800/50 rounded-2xl p-6 md:p-8 shadow-2xl relative">
         <AnimatePresence>
           {showToast && (
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="absolute top-4 right-4 bg-green-600 text-white font-bold px-4 py-2 rounded-lg shadow-lg"
+              className="absolute top-4 right-4 bg-green-600 text-zinc-100 font-bold px-4 py-2 rounded-lg shadow-lg z-50"
             >
               Profile Successfully Saved!
             </motion.div>
           )}
         </AnimatePresence>
 
-        <form onSubmit={handleSave} className="flex flex-col gap-8">
-          {/* Basic Info */}
-          <div>
-            <h3 className="text-xl font-bold text-white mb-4 border-b border-zinc-800 pb-2">Basic Information</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-zinc-400">Full Name</label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
+        <div onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(e); }} className="flex flex-col gap-5">
+          <h3 className="text-xl font-bold text-zinc-100 mb-2 border-b border-zinc-800/50 pb-2">Basic Details</h3>
 
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-zinc-400">Email Address</label>
-                <input type="email" name="email" value={formData.email} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-zinc-400">First Name</label>
+              <input
+                type="text"
+                name="first_name"
+                value={formData.first_name}
+                onChange={handleChange}
+                className={`w-full bg-zinc-900 border ${errors.first_name ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+                placeholder="John"
+              />
+              {errors.first_name && <p className="text-red-500 text-xs">{errors.first_name}</p>}
+            </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-zinc-400">Phone</label>
-                <input type="tel" name="phone" value={formData.phone} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
-
-              <div className="flex gap-6">
-                <div className="flex flex-col gap-2 flex-1">
-                  <label className="text-sm font-medium text-zinc-400">Age</label>
-                  <input type="number" name="age" value={formData.age} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-                </div>
-                <div className="flex flex-col gap-2 flex-1">
-                  <label className="text-sm font-medium text-zinc-400">Gender</label>
-                  <select name="gender" value={formData.gender} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors">
-                    <option value="">Select...</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-zinc-400">Last Name</label>
+              <input
+                type="text"
+                name="last_name"
+                value={formData.last_name}
+                onChange={handleChange}
+                className={`w-full bg-zinc-900 border ${errors.last_name ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+                placeholder="Doe"
+              />
+              {errors.last_name && <p className="text-red-500 text-xs">{errors.last_name}</p>}
             </div>
           </div>
 
-          {/* Shipping Info */}
-          <div>
-            <h3 className="text-xl font-bold text-white mb-4 border-b border-zinc-800 pb-2">Default Shipping Address</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="flex flex-col gap-2 md:col-span-2">
-                <label className="text-sm font-medium text-zinc-400">Address Line</label>
-                <input type="text" name="address.addressLine" value={formData.shippingAddress.addressLine} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
-              
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-zinc-400">City</label>
-                <input type="text" name="address.city" value={formData.shippingAddress.city} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-zinc-400">Email Address (Requires @gmail.com)</label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              className={`w-full bg-zinc-900 border ${errors.email ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              placeholder="john@gmail.com"
+            />
+            {errors.email && <p className="text-red-500 text-xs">{errors.email}</p>}
+          </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-zinc-400">PIN Code</label>
-                <input type="text" name="address.pin" value={formData.shippingAddress.pin} onChange={handleChange} className="bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-red-600 outline-none transition-colors" />
-              </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-zinc-400">Phone Number</label>
+            <input
+              type="tel"
+              name="phone_number"
+              value={formData.phone_number}
+              onChange={handleChange}
+              className={`w-full bg-zinc-900 border ${errors.phone_number ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              placeholder="e.g. 9876543210"
+            />
+            {errors.phone_number && <p className="text-red-500 text-xs">{errors.phone_number}</p>}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-zinc-400">Date of Birth</label>
+              <input
+                type="date"
+                name="date_of_birth"
+                value={formData.date_of_birth}
+                onChange={handleChange}
+                className={`w-full bg-zinc-900 border ${errors.date_of_birth ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              />
+              {errors.date_of_birth && <p className="text-red-500 text-xs">{errors.date_of_birth}</p>}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-zinc-400">Gender</label>
+              <select
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                className={`w-full bg-zinc-900 border ${errors.gender ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              >
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+              {errors.gender && <p className="text-red-500 text-xs">{errors.gender}</p>}
             </div>
           </div>
 
-          <div className="mt-4 pt-6 border-t border-zinc-800 flex justify-end">
-            <button type="submit" className="bg-red-700 hover:bg-red-800 text-white font-bold py-3 px-8 rounded-xl transition-colors shadow-lg">
-              Save Profile
+          <div className="mt-4 pt-6 border-t border-zinc-800/50 flex justify-end">
+            <button
+              type="button"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleSubmit(e); }}
+              disabled={isSubmitting}
+              className="bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 font-bold py-3 px-8 rounded-xl transition-all cursor-pointer shadow-lg"
+            >
+              {isSubmitting ? 'Saving...' : 'Save Profile'}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

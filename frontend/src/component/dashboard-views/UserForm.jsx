@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/react';
 import { useUserProfileContext } from '../../UserProfileContext';
@@ -6,6 +6,7 @@ import { useCheckoutContext } from './CheckoutController';
 import { userSchema } from '../../../../backend/SchemaValidation/userValidation.js';
 
 const UserForm = () => {
+  console.log("Component Rendered - UserForm");
   const navigate = useNavigate();
   const { isLoaded, isSignedIn, user } = useUser();
   console.log("user", user)
@@ -24,9 +25,12 @@ const UserForm = () => {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const initializedFromProfile = useRef(false);
+
   // Sync profile details if they load late
   useEffect(() => {
-    if (userProfile) {
+    if (userProfile && !initializedFromProfile.current) {
+      initializedFromProfile.current = true;
       const nameParts = (userProfile.name || '').trim().split(/\s+/);
       const initialFirstName = nameParts[0] || '';
       const initialLastName = nameParts.slice(1).join(' ') || '';
@@ -37,14 +41,18 @@ const UserForm = () => {
         last_name: prev.last_name || initialLastName,
         email: prev.email || userProfile.email || '',
         phone_number: prev.phone_number || userProfile.phone || '',
+        date_of_birth: prev.date_of_birth || userProfile.dateOfBirth || '',
         gender: prev.gender || (["Male", "Female", "Other"].includes(userProfile.gender) ? userProfile.gender : ''),
       }));
     }
-  }, [userProfile]);
+  }, [userProfile?.email, userProfile?.name]);
+
+  const initializedFromClerk = useRef(false);
 
   // Pre-fill fields from Clerk if signed in
   useEffect(() => {
-    if (isLoaded && isSignedIn && user) {
+    if (isLoaded && isSignedIn && user && !initializedFromClerk.current) {
+      initializedFromClerk.current = true;
       setFormData(prev => ({
         ...prev,
         first_name: prev.first_name || user.firstName || '',
@@ -52,7 +60,7 @@ const UserForm = () => {
         email: prev.email || user.primaryEmailAddress?.emailAddress || '',
       }));
     }
-  }, [isLoaded, isSignedIn, user]);
+  }, [isLoaded, isSignedIn, user?.id]);
 
   const calculateAge = (dobString) => {
     if (!dobString) return '';
@@ -67,11 +75,11 @@ const UserForm = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-
-    // Run dynamic single-field validation using shared backend rules
     try {
+      const { name, value } = e.target;
+      setFormData(prev => ({ ...prev, [name]: value }));
+
+      // Run dynamic single-field validation using shared backend rules
       const singleFieldSchema = userSchema.pick({ [name]: true });
       const result = singleFieldSchema.safeParse({ [name]: value });
 
@@ -81,120 +89,123 @@ const UserForm = () => {
       } else {
         setErrors(prev => ({ ...prev, [name]: '' }));
       }
-    } catch (err) {
-      // Safe fallback if Zod pick has an issue
+    } catch (error) {
+      console.error("Zod Pick/Validation Crash on field:", e.target.name, error);
     }
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const payload = {
-      clerk_id: user?.id || `guest_${Math.random().toString(36).substr(2, 9)}`,
-      first_name: formData.first_name,
-      last_name: formData.last_name || "",
-      email: formData.email,
-      phone_number: formData.phone_number,
-      date_of_birth: formData.date_of_birth,
-      gender: formData.gender,
-    };
-
-    // Validate the entire payload using the shared backend Zod userSchema
-    const validationResult = userSchema.safeParse(payload);
-
-    if (!validationResult.success) {
-      const formattedErrors = {};
-      Object.entries(validationResult.error.flatten().fieldErrors).forEach(([key, val]) => {
-        if (val && val.length > 0) {
-          formattedErrors[key] = val[0];
-        }
-      });
-      setErrors(formattedErrors);
-      return;
-    }
-
-    setIsSubmitting(true);
-    setErrors({});
+    if (e && typeof e.preventDefault === 'function') { e.preventDefault(); e.stopPropagation(); }
 
     try {
-      // Connect to your backend /createUser endpoint
-      const response = await fetch('http://localhost:3000/createUser', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const payload = {
+        clerk_id: user?.id || `guest_${Math.random().toString(36).substr(2, 9)}`,
+        first_name: formData.first_name,
+        last_name: formData.last_name || "",
+        email: formData.email,
+        phone_number: formData.phone_number,
+        date_of_birth: formData.date_of_birth,
+        gender: formData.gender,
+      };
 
-      const result = await response.json();
+      // Validate the entire payload using the shared backend Zod userSchema
+      const validationResult = userSchema.safeParse(payload);
 
-      if (!response.ok) {
-        if (result.errors) {
-          const formattedBackendErrors = {};
-          Object.entries(result.errors).forEach(([key, val]) => {
-            formattedBackendErrors[key] = Array.isArray(val) ? val[0] : val;
-          });
-          setErrors(formattedBackendErrors);
-        } else {
-          alert(`Failed to save details: ${result.message || 'Validation failed on server'}`);
-        }
+      if (!validationResult.success) {
+        const formattedErrors = {};
+        Object.entries(validationResult.error.flatten().fieldErrors).forEach(([key, val]) => {
+          if (val && val.length > 0) {
+            formattedErrors[key] = val[0];
+          }
+        });
+        setErrors(formattedErrors);
         return;
       }
 
-      console.log("User created / retrieved successfully:", result);
+      setIsSubmitting(true);
+      setErrors({});
 
-      // Save database UUID and info to local checkout context
-      updateData({
-        userID: result.id, // CRITICAL: This links the user UUID to the downstream address record!
-        name: `${formData.first_name} ${formData.last_name}`.trim(),
-        email: formData.email,
-        phone: formData.phone_number,
-      });
+      try {
+        /* 
+        // BACKEND INTEGRATION: Connect to your backend /createUser endpoint
+        const response = await fetch('http://localhost:3000/createUser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
 
-      // Save to global user profile with backwards-compatibility calculations
-      updateUserProfile({
-        id: result.id, // Save the database UUID globally!
-        name: `${formData.first_name} ${formData.last_name}`.trim(),
-        email: formData.email,
-        phone: formData.phone_number,
-        age: calculateAge(formData.date_of_birth),
-        gender: formData.gender,
-      });
+        const result = await response.json();
 
-      // Smart Navigation Post-UserForm
-      if (userProfile?.shippingAddress?.addressLine) {
-        navigate('/dashboard/checkout/shipping-selection');
-      } else {
+        if (!response.ok) {
+          if (result.errors) {
+            const formattedBackendErrors = {};
+            Object.entries(result.errors).forEach(([key, val]) => {
+              formattedBackendErrors[key] = Array.isArray(val) ? val[0] : val;
+            });
+            setErrors(formattedBackendErrors);
+          } else {
+            alert(`Failed to save details: ${result.message || 'Validation failed on server'}`);
+          }
+          return;
+        } */
+
+        const result = { id: "123e4567-e89b-12d3-a456-426614174000" };
+        console.log("User created / retrieved successfully:", result);
+
+        // Save database UUID and info to local checkout context
+        updateData({
+          userID: result.id, // CRITICAL: This links the user UUID to the downstream address record!
+          name: `${formData.first_name} ${formData.last_name}`.trim(),
+          email: formData.email,
+          phone: formData.phone_number,
+        });
+
+        // Save to global user profile with backwards-compatibility calculations
+        updateUserProfile({
+          id: result.id, // Save the database UUID globally!
+          name: `${formData.first_name} ${formData.last_name}`.trim(),
+          email: formData.email,
+          phone: formData.phone_number,
+          age: calculateAge(formData.date_of_birth),
+          dateOfBirth: formData.date_of_birth,
+          gender: formData.gender,
+        });
+
+        // Smart Navigation Post-UserForm (Strictly route to AddressForm)
         navigate('/dashboard/checkout/addressform');
+      } catch (err) {
+        console.error("Network or server error:", err);
+        alert("Failed to connect to the backend server. Navigating to shipping step with local backup user.");
+
+        // Fallback transition with mock UUID
+        const fallbackId = "6d8c9b16-484c-4a68-befb-d7a66764a7f4";
+        updateData({
+          userID: fallbackId,
+          name: `${formData.first_name} ${formData.last_name}`.trim(),
+          email: formData.email,
+          phone: formData.phone_number,
+        });
+
+        updateUserProfile({
+          id: fallbackId,
+          name: `${formData.first_name} ${formData.last_name}`.trim(),
+          email: formData.email,
+          phone: formData.phone_number,
+          age: calculateAge(formData.date_of_birth),
+          gender: formData.gender,
+        });
+
+        navigate('/dashboard/checkout/addressform');
+      } finally {
+        setIsSubmitting(false);
       }
-    } catch (err) {
-      console.error("Network or server error:", err);
-      alert("Failed to connect to the backend server. Navigating to shipping step with local backup user.");
-
-      // Fallback transition with mock UUID
-      const fallbackId = "6d8c9b16-484c-4a68-befb-d7a66764a7f4";
-      updateData({
-        userID: fallbackId,
-        name: `${formData.first_name} ${formData.last_name}`.trim(),
-        email: formData.email,
-        phone: formData.phone_number,
-      });
-
-      updateUserProfile({
-        id: fallbackId,
-        name: `${formData.first_name} ${formData.last_name}`.trim(),
-        email: formData.email,
-        phone: formData.phone_number,
-        age: calculateAge(formData.date_of_birth),
-        gender: formData.gender,
-      });
-
-      navigate('/dashboard/checkout/addressform');
-    } finally {
-      setIsSubmitting(false);
+    } catch (error) {
+      console.error("Caught Crash:", error);
     }
   };
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl">
+    <div className="bg-zinc-900 border border-zinc-800/50 rounded-2xl p-6 md:p-8 shadow-2xl">
       <div className="flex items-center gap-4 mb-6 text-sm font-medium">
         <span className="text-red-500">1. Contact</span>
         <span className="text-zinc-700">/</span>
@@ -203,8 +214,8 @@ const UserForm = () => {
         <span className="text-zinc-500">3. Confirmation</span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <h3 className="text-2xl font-bold text-white mb-2">Basic Details</h3>
+      <div onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(e); }} className="flex flex-col gap-5">
+        <h3 className="text-2xl font-bold text-zinc-100 mb-2">Basic Details</h3>
         <p className="text-zinc-400 mb-4 text-sm">Please provide your contact information before proceeding.</p>
 
         {/* First Name & Last Name */}
@@ -216,7 +227,7 @@ const UserForm = () => {
               name="first_name"
               value={formData.first_name}
               onChange={handleChange}
-              className={`bg-black border ${errors.first_name ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.first_name ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="John"
             />
             {errors.first_name && <p className="text-red-500 text-xs">{errors.first_name}</p>}
@@ -230,7 +241,7 @@ const UserForm = () => {
               name="last_name"
               value={formData.last_name}
               onChange={handleChange}
-              className={`bg-black border ${errors.last_name ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.last_name ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="Doe"
             />
             {errors.last_name && <p className="text-red-500 text-xs">{errors.last_name}</p>}
@@ -245,7 +256,7 @@ const UserForm = () => {
             name="email"
             value={formData.email}
             onChange={handleChange}
-            className={`bg-black border ${errors.email ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+            className={`w-full bg-zinc-900 border ${errors.email ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             placeholder="john@gmail.com"
           />
           {errors.email && <p className="text-red-500 text-xs">{errors.email}</p>}
@@ -259,7 +270,7 @@ const UserForm = () => {
             name="phone_number"
             value={formData.phone_number}
             onChange={handleChange}
-            className={`bg-black border ${errors.phone_number ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+            className={`w-full bg-zinc-900 border ${errors.phone_number ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             placeholder="e.g. 9876543210"
           />
           {errors.phone_number && <p className="text-red-500 text-xs">{errors.phone_number}</p>}
@@ -274,7 +285,7 @@ const UserForm = () => {
               name="date_of_birth"
               value={formData.date_of_birth}
               onChange={handleChange}
-              className={`bg-black border ${errors.date_of_birth ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.date_of_birth ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             />
             {errors.date_of_birth && <p className="text-red-500 text-xs">{errors.date_of_birth}</p>}
           </div>
@@ -286,7 +297,7 @@ const UserForm = () => {
               name="gender"
               value={formData.gender}
               onChange={handleChange}
-              className={`bg-black border ${errors.gender ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.gender ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             >
               <option value="">Select gender</option>
               <option value="Male">Male</option>
@@ -297,19 +308,20 @@ const UserForm = () => {
           </div>
         </div>
 
-        <div className="mt-4 pt-6 border-t border-zinc-800 flex justify-between items-center">
-          <button type="button" onClick={() => navigate('/dashboard/cart')} className="text-zinc-400 hover:text-white font-medium transition-colors">
+        <div className="mt-4 pt-6 border-t border-zinc-800/50 flex flex-col-reverse md:flex-row justify-between items-center gap-4">
+          <button type="button" onClick={() => navigate('/dashboard/cart')} className="w-full md:w-auto text-zinc-400 hover:text-zinc-100 font-medium transition-colors py-3">
             Cancel
           </button>
           <button
-            type="submit"
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleSubmit(e); }}
             disabled={isSubmitting}
-            className="bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer shadow-lg"
+            className="w-full md:w-auto bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer shadow-lg"
           >
             {isSubmitting ? 'Saving...' : 'Continue to Shipping'}
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 };

@@ -6,32 +6,32 @@ const SettingsView = ({ setCurrentView, theme, setTheme }) => {
       <div className="flex justify-between items-center mb-8 shrink-0">
         <button 
           onClick={() => setCurrentView('home')} 
-          className="text-zinc-400 hover:text-white transition-colors bg-zinc-900 hover:bg-zinc-800 p-2 rounded-full border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 focus:ring-offset-black"
+          className="text-zinc-400 hover:text-zinc-100 transition-colors bg-zinc-900 hover:bg-zinc-800 p-2 rounded-full border border-zinc-800/50 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 focus:ring-offset-black"
           aria-label="Go back"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
         </button>
-        <h2 className="text-3xl font-bold text-white">Settings</h2>
+        <h2 className="text-3xl font-bold text-zinc-100">Settings</h2>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-16">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex flex-col gap-6">
-          <h3 className="text-xl font-semibold text-white border-b border-zinc-800 pb-4">Edit Profile</h3>
+        <div className="bg-zinc-900 border border-zinc-800/50 rounded-xl p-6 flex flex-col gap-6">
+          <h3 className="text-xl font-semibold text-zinc-100 border-b border-zinc-800/50 pb-4">Edit Profile</h3>
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <span className="font-medium text-zinc-300">Full Name</span>
-              <input type="text" defaultValue="Identity User" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white outline-none w-1/2" />
+              <input type="text" defaultValue="Identity User" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none w-1/2" />
             </div>
             <div className="flex items-center justify-between">
               <span className="font-medium text-zinc-300">Email</span>
-              <input type="email" defaultValue="user@identitystores.com" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white outline-none w-1/2" />
+              <input type="email" defaultValue="user@identitystores.com" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none w-1/2" />
             </div>
-            <button className="bg-red-700 hover:bg-red-800 text-white font-medium py-2 rounded-lg mt-2 transition-colors">Save Changes</button>
+            <button className="bg-red-700 hover:bg-red-800 text-zinc-100 font-medium py-2 rounded-lg mt-2 transition-colors">Save Changes</button>
           </div>
         </div>
 
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex flex-col gap-6">
-          <h3 className="text-xl font-semibold text-white border-b border-zinc-800 pb-4">Appearance</h3>
+        <div className="bg-zinc-900 border border-zinc-800/50 rounded-xl p-6 flex flex-col gap-6">
+          <h3 className="text-xl font-semibold text-zinc-100 border-b border-zinc-800/50 pb-4">Appearance</h3>
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <span className="font-medium text-zinc-300">Light Mode</span>
@@ -44,8 +44,8 @@ const SettingsView = ({ setCurrentView, theme, setTheme }) => {
           </div>
         </div>
 
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex flex-col gap-6">
-          <h3 className="text-xl font-semibold text-white border-b border-zinc-800 pb-4">Notifications</h3>
+        <div className="bg-zinc-900 border border-zinc-800/50 rounded-xl p-6 flex flex-col gap-6">
+          <h3 className="text-xl font-semibold text-zinc-100 border-b border-zinc-800/50 pb-4">Notifications</h3>
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <span className="font-medium text-zinc-300">Email Alerts</span>
@@ -68,8 +68,8 @@ const SettingsView = ({ setCurrentView, theme, setTheme }) => {
           </div>
         </div>
 
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex flex-col gap-6">
-          <h3 className="text-xl font-semibold text-white border-b border-zinc-800 pb-4">System Permissions</h3>
+        <div className="bg-zinc-900 border border-zinc-800/50 rounded-xl p-6 flex flex-col gap-6">
+          <h3 className="text-xl font-semibold text-zinc-100 border-b border-zinc-800/50 pb-4">System Permissions</h3>
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <span className="font-medium text-zinc-300">Location Access</span>

@@ -1,15 +1,22 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useUser, SignInButton } from '@clerk/react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useUser, SignInButton, UserButton } from '@clerk/react';
 import { useUserProfileContext } from '../UserProfileContext';
 
 const Header = ({ setIsMobileSidebarOpen, isNotificationOpen, setIsNotificationOpen, notificationRef }) => {
   const { isSignedIn } = useUser();
   const navigate = useNavigate();
+  const location = useLocation();
   const { userProfile } = useUserProfileContext();
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  
+  console.log("Current Header Path:", location.pathname);
+  const isStrictlyHomePage = location.pathname === '/' || location.pathname === '/home';
+  
+  const isReturningUser = Boolean(userProfile?.name && userProfile?.email && userProfile?.shippingAddress?.addressLine);
   
   return (
-    <header className="h-[80px] flex items-center justify-between px-4 md:px-8 bg-zinc-950 border-b border-zinc-900 z-10 w-full relative shrink-0">
+    <header className="h-[80px] flex items-center justify-between px-4 md:px-8 bg-zinc-950 border-b border-zinc-900 z-50 w-full relative shrink-0">
       <div className="flex items-center gap-3 w-full md:w-auto">
         <button 
           className="md:hidden text-white p-2 hover:bg-white/5 rounded-lg transition-colors focus:outline-none" 
@@ -39,7 +46,7 @@ const Header = ({ setIsMobileSidebarOpen, isNotificationOpen, setIsNotificationO
         </button>
 
         {isNotificationOpen && (
-          <div className="absolute top-[50px] right-14 w-[320px] bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute top-[50px] right-14 w-[320px] bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl z-[100] overflow-hidden">
             <div className="p-4 border-b border-zinc-800 font-semibold text-white">Recent Notifications</div>
             <div className="flex flex-col">
               <div className="p-4 border-b border-zinc-800 bg-zinc-800/30 flex flex-col gap-1 cursor-pointer hover:bg-zinc-800/50">
@@ -58,13 +65,48 @@ const Header = ({ setIsMobileSidebarOpen, isNotificationOpen, setIsNotificationO
           </div>
         )}
 
-        {isSignedIn ? (
-          <button 
-            onClick={() => navigate('/dashboard/profile')}
-            className="cursor-pointer border-2 border-transparent hover:border-red-600 rounded-full transition-colors block outline-none"
-          >
-            <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.name || 'User')}&background=dc2626&color=fff&rounded=true`} alt="Profile" className="w-10 h-10 rounded-full" />
-          </button>
+        {isStrictlyHomePage ? (
+          <div className="flex items-center gap-4">
+            {isSignedIn ? (
+              <UserButton afterSignOutUrl="/" />
+            ) : (
+              <SignInButton mode="modal">
+                <button className="text-white bg-red-600 px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition">
+                  Sign In
+                </button>
+              </SignInButton>
+            )}
+          </div>
+        ) : isSignedIn ? (
+          <div className="relative">
+            <button 
+              onClick={() => {
+                if (isReturningUser) {
+                  navigate('/dashboard/profile');
+                } else {
+                  setIsProfileDropdownOpen(!isProfileDropdownOpen);
+                }
+              }}
+              className="cursor-pointer border-2 border-transparent hover:border-red-600 rounded-full transition-colors block outline-none"
+            >
+              <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.name || 'User')}&background=dc2626&color=fff&rounded=true`} alt="Profile" className="w-10 h-10 rounded-full" />
+            </button>
+
+            {isProfileDropdownOpen && !isReturningUser && (
+              <div className="absolute top-[50px] right-0 w-[250px] bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl z-[100] overflow-hidden flex flex-col p-4">
+                <div className="text-white text-sm mb-3">Welcome!</div>
+                <button 
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    navigate('/dashboard/profile');
+                  }}
+                  className="w-full bg-red-700 hover:bg-red-800 text-white py-2 rounded-lg font-semibold transition-colors cursor-pointer text-sm"
+                >
+                  Complete your profile
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <SignInButton mode="modal">
             <button className="cursor-pointer border-2 border-transparent hover:border-red-600 rounded-full transition-colors block outline-none">

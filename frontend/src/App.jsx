@@ -19,7 +19,7 @@ function App() {
       <UserProvider>
         <UserProfileProvider>
           <Router>
-      <div className="flex flex-col min-h-screen bg-black text-white font-sans overflow-hidden">
+      <div className="flex flex-col min-h-screen bg-zinc-950 text-zinc-100 font-sans overflow-hidden">
         <Nav />
         <div className="flex-grow flex flex-col relative overflow-hidden">
           <Routes>

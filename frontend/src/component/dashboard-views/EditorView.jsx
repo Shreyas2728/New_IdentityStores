@@ -25,9 +25,9 @@ const EditorView = ({
   }, []);
 
   return (
-    <div className="flex flex-col md:grid md:grid-cols-[1fr_350px] w-full h-full overflow-y-auto md:overflow-hidden relative z-10">
+    <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden relative z-10">
       {/* Mockup Stage */}
-      <div className="bg-black flex justify-center items-center relative p-4 md:p-8 min-h-[50vh] md:min-h-0 md:h-full overflow-hidden shrink-0">
+      <div className="flex-1 relative flex items-center justify-center min-h-[50vh] lg:min-h-0 bg-zinc-950 p-4 lg:p-8 overflow-hidden">
         <div className="relative w-[280px] h-[350px] md:w-[420px] md:h-[520px] flex justify-center items-center rounded-2xl overflow-hidden shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)]">
           <img src={garmentPhotos[garmentStyle][garmentView]} className="absolute inset-0 w-full h-full object-cover rounded-2xl transition-opacity duration-300" alt="Garment Mockup" />
           <div className="absolute inset-0 w-full h-full mix-blend-multiply rounded-2xl pointer-events-none transition-colors duration-300" style={{ backgroundColor: garmentColor }}></div>
@@ -73,7 +73,7 @@ const EditorView = ({
       </div>
 
       {/* Control Panel */}
-      <div className="bg-zinc-900 border-t md:border-t-0 md:border-l border-zinc-800 p-6 flex flex-col gap-6 overflow-y-visible md:overflow-y-auto w-full md:h-full">
+      <div className="w-full lg:w-96 xl:w-[450px] flex-shrink-0 overflow-y-auto bg-zinc-900 border-t lg:border-t-0 lg:border-l border-zinc-800 p-6 flex flex-col gap-6">
         <h2 className="text-2xl font-bold text-white font-black tracking-tight mb-2">Design Studio</h2>
         
         {/* Garment Style */}
@@ -151,7 +151,7 @@ const EditorView = ({
         {/* Custom Text */}
         <div className="flex flex-col gap-3">
           <label className="text-sm font-medium text-zinc-400">Custom Text</label>
-          <input type="text" placeholder="Type text here..." value={textInputVal} onChange={e => setTextInputVal(e.target.value)} className="w-full bg-black border border-zinc-800 rounded-lg px-4 py-3 text-white outline-none focus:border-red-600" />
+          <input type="text" placeholder="Type text here..." value={textInputVal} onChange={e => setTextInputVal(e.target.value)} className="w-full bg-zinc-900 border border-zinc-800/50 rounded-lg px-4 py-3 text-zinc-100 outline-none focus:border-red-600" />
           
           <div className="grid grid-cols-[1fr_1.5fr_1.5fr] gap-2 mt-2">
             <div className="flex flex-col gap-1 relative" ref={colorPickerRef}>
@@ -176,7 +176,7 @@ const EditorView = ({
                       />
                     ))}
                   </div>
-                  <div className="flex items-center gap-3 bg-black border border-zinc-800 p-2 rounded-lg">
+                  <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800/50 p-2 rounded-lg">
                     <input type="color" value={textColor} onChange={e => setTextColor(e.target.value)} className="w-8 h-8 rounded cursor-pointer border-none p-0 bg-transparent flex-shrink-0" />
                     <span className="text-sm text-zinc-300 font-mono uppercase tracking-wider">{textColor}</span>
                   </div>
@@ -189,7 +189,7 @@ const EditorView = ({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-zinc-400">Font</label>
-              <select value={textFont} onChange={e => setTextFont(e.target.value)} className="w-full p-1.5 bg-black border border-zinc-800 text-white rounded text-xs outline-none">
+              <select value={textFont} onChange={e => setTextFont(e.target.value)} className="w-full p-1.5 bg-zinc-900 border border-zinc-800/50 text-zinc-100 rounded text-xs outline-none">
                 <option value="'Inter', sans-serif">Inter</option>
                 <option value="'Times New Roman', serif">Serif</option>
                 <option value="'Courier New', monospace">Monospace</option>

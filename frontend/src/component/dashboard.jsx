@@ -235,7 +235,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className={`flex h-screen w-screen overflow-hidden font-sans ${theme === 'dark' ? 'bg-black text-white' : 'bg-white text-black'}`}>
+    <div className={`flex h-screen w-screen overflow-hidden font-sans ${theme === 'dark' ? 'bg-zinc-950 text-zinc-100' : 'bg-white text-black'}`}>
       <Sidebar isMobileSidebarOpen={isMobileSidebarOpen} setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
       
       <div className="flex-grow flex flex-col relative overflow-hidden">
@@ -260,7 +260,7 @@ const Dashboard = () => {
 
       {/* Preview Modal */}
       {previewImage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-8" onClick={() => setPreviewImage(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 backdrop-blur-sm p-8" onClick={() => setPreviewImage(null)}>
           <div className="relative max-w-4xl max-h-full flex items-center justify-center" onClick={e => e.stopPropagation()}>
             <button className="absolute -top-12 right-0 text-white hover:text-zinc-300 text-4xl cursor-pointer bg-transparent border-none" onClick={() => setPreviewImage(null)}>&times;</button>
             <img src={previewImage} alt="Preview" className="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" />

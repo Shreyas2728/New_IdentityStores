@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserProfileContext } from '../../UserProfileContext';
 import { useCheckoutContext } from './CheckoutController';
 import { addressValidate } from '../../../../backend/SchemaValidation/addressvalidation.js';
 
 const AddressForm = () => {
+  console.log("AddressForm Rendered");
   const navigate = useNavigate();
   const { userProfile, updateUserProfile } = useUserProfileContext();
   const { orderData, updateData } = useCheckoutContext();
@@ -17,15 +18,18 @@ const AddressForm = () => {
     city: userProfile?.shippingAddress?.city || '',
     state: userProfile?.shippingAddress?.state || '',
     postal_code: userProfile?.shippingAddress?.pin || '',
-    country: userProfile?.shippingAddress?.country || 'United States',
+    country: userProfile?.shippingAddress?.country || 'India',
   });
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const initializedFromProfile = useRef(false);
+
   // Sync profile data dynamically if it loads late
   useEffect(() => {
-    if (userProfile) {
+    if (userProfile && !initializedFromProfile.current) {
+      initializedFromProfile.current = true;
       setFormData(prev => ({
         ...prev,
         recipient_name: prev.recipient_name || userProfile.name || '',
@@ -40,12 +44,12 @@ const AddressForm = () => {
   }, [userProfile]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    console.log(name,value)
-    setFormData(prev => ({ ...prev, [name]: value }));
-
-    // Run dynamic single-field validation using the backend Zod rules
     try {
+      const { name, value } = e.target;
+      console.log(name, value)
+      setFormData(prev => ({ ...prev, [name]: value }));
+
+      // Run dynamic single-field validation using the backend Zod rules
       const singleFieldSchema = addressValidate.pick({ [name]: true });
       const result = singleFieldSchema.safeParse({ [name]: value });
 
@@ -56,117 +60,124 @@ const AddressForm = () => {
         setErrors(prev => ({ ...prev, [name]: '' }));
       }
     } catch (err) {
-      // Safe fallback if Zod pick has an issue
+      console.error("Zod Pick Crash on field:", e.target.name, err);
     }
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const payload = {
-      user_id: userProfile.id || orderData.userID || "6d8c9b16-484c-4a68-befb-d7a66764a7f4", // Retrieve database UUID from global userProfile first!
-      recipient_name: formData.recipient_name,
-      recipient_phone: formData.recipient_phone.replace(/[^\d+]/g, ''), // Clean digits only
-      address_line1: formData.address_line1,
-      address_line2: formData.address_line2 || "",
-      city: formData.city,
-      state: formData.state,
-      postal_code: formData.postal_code,
-      country: formData.country,
-      address_type: "Home",
-      is_default_shipping: true,
-      is_default_billing: true,
-    };
-
-    // Validate the entire payload using the shared backend Zod schema
-    const validationResult = addressValidate.safeParse(payload);
-
-    if (!validationResult.success) {
-      const formattedErrors = {};
-      Object.entries(validationResult.error.flatten().fieldErrors).forEach(([key, val]) => {
-        if (val && val.length > 0) {
-          formattedErrors[key] = val[0];
-        }
-      });
-      setErrors(formattedErrors);
-      return;
-    }
-
-    setIsSubmitting(true);
-    setErrors({});
+    if (e && typeof e.preventDefault === 'function') { e.preventDefault(); e.stopPropagation(); }
 
     try {
-      // Connect to your backend /saveAddress endpoint
-      const response = await fetch('http://localhost:3000/saveAddress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const payload = {
+        user_id: userProfile.id || orderData.userID || "6d8c9b16-484c-4a68-befb-d7a66764a7f4", // Retrieve database UUID from global userProfile first!
+        recipient_name: formData.recipient_name,
+        recipient_phone: formData.recipient_phone.replace(/[^\d+]/g, ''), // Clean digits only
+        address_line1: formData.address_line1,
+        address_line2: formData.address_line2 || "",
+        city: formData.city,
+        state: formData.state,
+        postal_code: formData.postal_code,
+        country: formData.country,
+        address_type: "Home",
+        is_default_shipping: true,
+        is_default_billing: true,
+      };
 
-      const result = await response.json();
+      // Validate the entire payload using the shared backend Zod schema
+      const validationResult = addressValidate.safeParse(payload);
 
-      if (!response.ok) {
-        if (result.errors) {
-          // If backend returns detailed validation errors, display them
-          const formattedBackendErrors = {};
-          Object.entries(result.errors).forEach(([key, val]) => {
-            formattedBackendErrors[key] = Array.isArray(val) ? val[0] : val;
-          });
-          setErrors(formattedBackendErrors);
-        } else {
-          alert(`Failed to save address: ${result.message || 'Validation failed on server'}`);
-        }
+      if (!validationResult.success) {
+        const formattedErrors = {};
+        Object.entries(validationResult.error.flatten().fieldErrors).forEach(([key, val]) => {
+          if (val && val.length > 0) {
+            formattedErrors[key] = val[0];
+          }
+        });
+        setErrors(formattedErrors);
         return;
       }
 
-      console.log("Address saved successfully:", result);
+      setIsSubmitting(true);
+      setErrors({});
 
-      // Save to local wizard context and userProfile (mapping back to original schema for compatibility)
-      updateData({
-        address: {
-          id: result.address?.id || "NEW_" + Math.random().toString(36).substr(2, 9),
-          addressLine: formData.address_line1,
-          addressLine2: formData.address_line2,
-          city: formData.city,
-          pin: formData.postal_code,
-        },
-      });
+      try {
+        // BACKEND INTEGRATION: Connect to your backend /saveAddress endpoint
+        /*const response = await fetch('http://localhost:3000/saveAddress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
 
-      updateUserProfile({
-        shippingAddress: {
-          addressLine: formData.address_line1,
-          addressLine2: formData.address_line2,
-          city: formData.city,
-          pin: formData.postal_code,
-          state: formData.state,
-          country: formData.country,
-        },
-      });
+        const result = await response.json();
 
-      // Navigate to payment
-      navigate('/dashboard/checkout/payment');
+        if (!response.ok) {
+          if (result.errors) {
+            // If backend returns detailed validation errors, display them
+            const formattedBackendErrors = {};
+            Object.entries(result.errors).forEach(([key, val]) => {
+              formattedBackendErrors[key] = Array.isArray(val) ? val[0] : val;
+            });
+            setErrors(formattedBackendErrors);
+          } else {
+            alert(`Failed to save address: ${result.message || 'Validation failed on server'}`);
+          }
+          return;
+        } */
+        const result = {
+          address: { id: "mock_address_uuid_456" },
+          message: "Mock success"
+        };
+        console.log("Address saved successfully:", result);
+
+        // Save to local wizard context and userProfile (mapping back to original schema for compatibility)
+        updateData({
+          address: {
+            id: result.address?.id || "NEW_" + Math.random().toString(36).substr(2, 9),
+            addressLine: formData.address_line1,
+            addressLine2: formData.address_line2,
+            city: formData.city,
+            pin: formData.postal_code,
+          },
+        });
+
+        updateUserProfile({
+          shippingAddress: {
+            addressLine: formData.address_line1,
+            addressLine2: formData.address_line2,
+            city: formData.city,
+            pin: formData.postal_code,
+            state: formData.state,
+            country: formData.country,
+          },
+        });
+
+        // Navigate to payment
+        navigate('/dashboard/checkout/payment');
+      } catch (err) {
+        console.error("Network or server error:", err);
+        alert("Failed to connect to the backend server. Navigating to checkout with local backup.");
+
+        // Fallback transition
+        updateData({
+          address: {
+            id: "BACKUP_" + Math.random().toString(36).substr(2, 9),
+            addressLine: formData.address_line1,
+            addressLine2: formData.address_line2,
+            city: formData.city,
+            pin: formData.postal_code,
+          },
+        });
+        navigate('/dashboard/checkout/payment');
+      } finally {
+        setIsSubmitting(false);
+      }
     } catch (err) {
-      console.error("Network or server error:", err);
-      alert("Failed to connect to the backend server. Navigating to checkout with local backup.");
-
-      // Fallback transition
-      updateData({
-        address: {
-          id: "BACKUP_" + Math.random().toString(36).substr(2, 9),
-          addressLine: formData.address_line1,
-          addressLine2: formData.address_line2,
-          city: formData.city,
-          pin: formData.postal_code,
-        },
-      });
-      navigate('/dashboard/checkout/payment');
-    } finally {
-      setIsSubmitting(false);
+      console.error("Address Submit Crash:", err);
     }
   };
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl">
+    <div className="bg-zinc-900 border border-zinc-800/50 rounded-2xl p-6 md:p-8 shadow-2xl">
       <div className="flex items-center gap-4 mb-6 text-sm font-medium">
         <span className="text-red-500">1. Contact</span>
         <span className="text-zinc-700">/</span>
@@ -175,8 +186,8 @@ const AddressForm = () => {
         <span className="text-zinc-500">3. Confirmation</span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <h3 className="text-2xl font-bold text-white mb-2">Shipping Details</h3>
+      <div onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit(e); } }} className="flex flex-col gap-5">
+        <h3 className="text-2xl font-bold text-zinc-100 mb-2">Shipping Details</h3>
         <p className="text-zinc-400 mb-4 text-sm">Please verify the shipping address to proceed.</p>
 
         {/* Recipient Details */}
@@ -188,7 +199,7 @@ const AddressForm = () => {
               name="recipient_name"
               value={formData.recipient_name}
               onChange={handleChange}
-              className={`bg-black border ${errors.recipient_name ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.recipient_name ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="John Doe"
             />
             {errors.recipient_name && <p className="text-red-500 text-xs">{errors.recipient_name}</p>}
@@ -201,7 +212,7 @@ const AddressForm = () => {
               name="recipient_phone"
               value={formData.recipient_phone}
               onChange={handleChange}
-              className={`bg-black border ${errors.recipient_phone ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.recipient_phone ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="e.g. 9876543210"
             />
             {errors.recipient_phone && <p className="text-red-500 text-xs">{errors.recipient_phone}</p>}
@@ -216,7 +227,7 @@ const AddressForm = () => {
             name="address_line1"
             value={formData.address_line1}
             onChange={handleChange}
-            className={`bg-black border ${errors.address_line1 ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+            className={`w-full bg-zinc-900 border ${errors.address_line1 ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             placeholder="123 Main St"
           />
           {errors.address_line1 && <p className="text-red-500 text-xs">{errors.address_line1}</p>}
@@ -230,7 +241,7 @@ const AddressForm = () => {
             name="address_line2"
             value={formData.address_line2}
             onChange={handleChange}
-            className={`bg-black border ${errors.address_line2 ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+            className={`w-full bg-zinc-900 border ${errors.address_line2 ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
             placeholder="Apt 4B, Suite 100, etc."
           />
           {errors.address_line2 && <p className="text-red-500 text-xs">{errors.address_line2}</p>}
@@ -245,7 +256,7 @@ const AddressForm = () => {
               name="city"
               value={formData.city}
               onChange={handleChange}
-              className={`bg-black border ${errors.city ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.city ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="New York"
             />
             {errors.city && <p className="text-red-500 text-xs">{errors.city}</p>}
@@ -258,7 +269,7 @@ const AddressForm = () => {
               name="state"
               value={formData.state}
               onChange={handleChange}
-              className={`bg-black border ${errors.state ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.state ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="NY"
             />
             {errors.state && <p className="text-red-500 text-xs">{errors.state}</p>}
@@ -271,7 +282,7 @@ const AddressForm = () => {
               name="postal_code"
               value={formData.postal_code}
               onChange={handleChange}
-              className={`bg-black border ${errors.postal_code ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+              className={`w-full bg-zinc-900 border ${errors.postal_code ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
               placeholder="100001"
             />
             {errors.postal_code && <p className="text-red-500 text-xs">{errors.postal_code}</p>}
@@ -281,30 +292,40 @@ const AddressForm = () => {
         {/* Country */}
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-zinc-400">Country</label>
-          <input
-            type="text"
+          <select
             name="country"
             value={formData.country}
             onChange={handleChange}
-            className={`bg-black border ${errors.country ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
-            placeholder="United States"
-          />
+            className={`w-full bg-zinc-900 border ${errors.country ? 'border-red-500' : 'border-zinc-800/50'} rounded-xl px-4 py-3 text-zinc-100 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 outline-none transition-all`}
+          >
+            <option value="India">India</option>
+            <option value="United States">United States</option>
+            <option value="United Kingdom">United Kingdom</option>
+            <option value="Canada">Canada</option>
+            <option value="Australia">Australia</option>
+            <option value="Germany">Germany</option>
+            <option value="France">France</option>
+            <option value="Japan">Japan</option>
+            <option value="United Arab Emirates">United Arab Emirates</option>
+            <option value="Singapore">Singapore</option>
+          </select>
           {errors.country && <p className="text-red-500 text-xs">{errors.country}</p>}
         </div>
 
-        <div className="mt-4 pt-6 border-t border-zinc-800 flex justify-between items-center">
-          <button type="button" onClick={() => navigate(-1)} className="text-zinc-400 hover:text-white font-medium transition-colors">
+        <div className="mt-4 pt-6 border-t border-zinc-800/50 flex flex-col-reverse md:flex-row justify-between items-center gap-4">
+          <button type="button" onClick={() => navigate(-1)} className="w-full md:w-auto text-zinc-400 hover:text-zinc-100 font-medium transition-colors py-3">
             Back
           </button>
           <button
-            type="submit"
+            type="button"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleSubmit(e); }}
             disabled={isSubmitting}
-            className="bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer shadow-lg"
+            className="w-full md:w-auto bg-red-700 hover:bg-red-800 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 font-semibold py-3 px-8 rounded-xl transition-all cursor-pointer shadow-lg"
           >
             {isSubmitting ? 'Saving...' : 'Continue to Payment'}
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 };

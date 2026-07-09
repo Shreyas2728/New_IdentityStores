@@ -1,10 +1,26 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   // Global Cart State
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      const savedCart = localStorage.getItem('identity_cart');
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch (error) {
+      console.error("Failed to parse cart from local storage", error);
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('identity_cart', JSON.stringify(cartItems));
+    } catch (error) {
+      console.error("Failed to save cart to local storage", error);
+    }
+  }, [cartItems]);
 
   const updateQuantity = (id, change) => {
     setCartItems(prev => prev.map(item => {

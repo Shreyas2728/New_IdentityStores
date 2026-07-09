@@ -68,11 +68,11 @@ const Payment = () => {
   }, [cartItems, mockUser, orderData, mockSavedAddress, clearCart, isProcessing]);
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl flex flex-col items-center justify-center min-h-[400px] text-center">
+    <div className="bg-zinc-900 border border-zinc-800/50 rounded-2xl p-8 shadow-2xl flex flex-col items-center justify-center min-h-[400px] text-center">
       {isProcessing ? (
         <div className="flex flex-col items-center gap-6 animate-pulse">
           <div className="w-16 h-16 border-4 border-zinc-700 border-t-red-600 rounded-full animate-spin"></div>
-          <h3 className="text-2xl font-bold text-white">Processing Payment...</h3>
+          <h3 className="text-2xl font-bold text-zinc-100">Processing Payment...</h3>
           <p className="text-zinc-400">Please do not close this window.</p>
         </div>
       ) : (
@@ -82,19 +82,19 @@ const Payment = () => {
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </div>
-          <h3 className="text-3xl font-extrabold text-white mb-2">Order Confirmed!</h3>
+          <h3 className="text-3xl font-extrabold text-zinc-100 mb-2">Order Confirmed!</h3>
           <p className="text-zinc-400 text-lg mb-8 max-w-md">
             Thank you, {(orderData.name || mockUser.name).split(' ')[0]}! Your order has been placed successfully.
           </p>
           
-          <div className="bg-black/50 border border-zinc-800 rounded-xl p-6 w-full max-w-sm mb-8">
+          <div className="bg-zinc-900/60 border border-zinc-800/50 rounded-xl p-6 w-full max-w-sm mb-8">
             <p className="text-sm text-zinc-400 uppercase tracking-widest mb-1">Order Number</p>
             <p className="font-mono text-2xl font-bold text-red-500">{orderId}</p>
           </div>
           
           <button 
             onClick={() => navigate('/dashboard/orders')} 
-            className="bg-red-700 hover:bg-red-800 text-white font-semibold py-3 px-10 rounded-xl transition-colors cursor-pointer shadow-lg"
+            className="bg-red-700 hover:bg-red-800 text-zinc-100 font-semibold py-3 px-10 rounded-xl transition-colors cursor-pointer shadow-lg"
           >
             View My Orders
           </button>

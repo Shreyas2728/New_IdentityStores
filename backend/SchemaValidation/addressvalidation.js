@@ -12,7 +12,7 @@ export const addressValidate = z.object({
 
     city: z.string({ required_error: "City is required" }).min(3, "The city must be of atleast length 3"),
 
-    state: z.string({ required_error: "State is required" }).min(3, "The state must be of atleast length 3"),
+    state: z.string({ required_error: "State is required" }).min(2, "The state must be of atleast length 2"),
 
     postal_code: z.string({ required_error: "Postal Code is required" }).length(6, "Postal code must be exactly 6 characters").refine((val) => /^[0-9]+$/.test(val), "Postal code must contain only numbers"),
 
