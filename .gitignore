@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+.DS_Store
+scratch/
+dist/
+build/
+backend/design/
+mingit/
+mingit.zip
+PortableGit.exe
+git-portable/
